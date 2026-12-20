@@ -219,6 +219,7 @@ const ProjectSlider = ({ projects = PROJECTS, autoPlay = true, autoPlayDelay = 5
   return (
     <section 
       ref={containerRef}
+      id="projects"
       className="w-full py-16 bg-gradient-to-br from-black via-gray-900 to-black relative overflow-hidden"
       onMouseEnter={handleMouseEnter}
       onMouseLeave={handleMouseLeave}

@@ -163,6 +163,7 @@ export default function Technologies() {
   return (
     <section 
       ref={sectionRef}
+      id="skills"
       className="w-full py-12 md:py-20 bg-black relative overflow-hidden"
     >
       <div className="absolute inset-0 overflow-hidden opacity-[0.03] pointer-events-none">

@@ -260,6 +260,7 @@ export default function Hero() {
   return (
     <section
       ref={heroRef}
+      id="home"
       className="relative min-h-screen text-white overflow-hidden bg-black"
       role="banner"
       aria-label="Hero section"

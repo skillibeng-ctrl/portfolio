@@ -3,14 +3,12 @@ import {
   ArrowUp, 
   Mail, 
   Github, 
-  Linkedin, 
-  Twitter 
+  Linkedin
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 const socialLinks = [
   { name: "LinkedIn", href: "https://www.linkedin.com/in/skilli-beng-27623b42b?utm_source=share_via&utm_content=profile&utm_medium=member_android", icon: Linkedin },
-  { name: "Twitter", href: "https://twitter.com", icon: Twitter },
   { name: "GitHub", href: "https://github.com/skillibeng-ctrl", icon: Github },
 ];
 
@@ -50,7 +48,7 @@ export default function Footer() {
   }, []);
 
   return (
-    <footer className="relative bg-[#0a0a1a] border-t border-white/10 pt-16 pb-12 overflow-hidden">
+    <footer id="contact" className="relative bg-[#0a0a1a] border-t border-white/10 pt-16 pb-12 overflow-hidden">
       {/* Subtle cosmic overlay - matches hero */}
       <div className="absolute inset-0 pointer-events-none" aria-hidden="true">
         <div className="absolute inset-0 bg-[radial-gradient(circle_at_30%_80%,rgba(99,102,241,0.08),transparent_50%)]" />
@@ -129,10 +127,10 @@ export default function Footer() {
             <li className="flex items-center justify-center md:justify-start gap-3">
               <Mail className="w-5 h-5 text-purple-400" aria-hidden="true" />
               <a 
-                href="mailto:sbend944@email.com" 
+                  href="mailto:avunit145@gmail.com"
                 className="hover:text-purple-400 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-purple-500 rounded-sm"
               >
-                sbeng944@email.com
+                avunit145@gmail.com
               </a>
             </li>
           </ul>
@@ -146,7 +144,7 @@ export default function Footer() {
       </div>
 
      <div className="relative z-10 mt-16 pt-8 border-t border-white/10 text-center text-gray-500 text-sm">
-  <p>© 2024 skilli. All rights reserved.</p>
+  <p>© {new Date().getFullYear()} Olayinka Abdulwaheed. All rights reserved.</p>
 </div>
 
       {/* Scroll to Top Button */}

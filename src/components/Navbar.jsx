@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef, useCallback, useMemo } from "react";
-import { Menu, X, Github, Linkedin, Twitter, Mail, ExternalLink, FileText, Moon, Sun, Home, User, Briefcase, Code, Mail as MailIcon, ChevronDown } from 'lucide-react';
-import { Link, useLocation } from "react-router-dom";
+import { Menu, X, Github, Linkedin, Mail, ExternalLink, FileText, Moon, Sun, Home, User, Briefcase, Code, Mail as MailIcon, ChevronDown } from 'lucide-react';
+import { Link, useLocation, useNavigate } from "react-router-dom";
 
 const NavBar = () => {
   const [isOpen, setIsOpen] = useState(false);
@@ -21,6 +21,7 @@ const NavBar = () => {
   const menuRef = useRef(null);
   const buttonRef = useRef(null);
   const location = useLocation();
+  const navigate = useNavigate();
 
   // Professional color scheme
   const colors = {
@@ -121,6 +122,19 @@ const NavBar = () => {
     return () => observer.disconnect();
   }, []);
 
+  useEffect(() => {
+    const sectionId = location.hash.slice(1);
+    if (!sectionId) return;
+
+    const frame = window.requestAnimationFrame(() => {
+      document.getElementById(sectionId)?.scrollIntoView({
+        behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
+        block: 'start',
+      });
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [location.pathname, location.hash]);
+
   // Close menu on escape key
   useEffect(() => {
     const handleEscape = (e) => {
@@ -167,57 +181,39 @@ const NavBar = () => {
 
   // Memoized navigation items with icons
   const navItems = useMemo(() => [
-    { id: 'home', path: '/', label: 'Home', icon: <Home size={18} /> },
+    { id: 'home', path: '/#home', label: 'Home', icon: <Home size={18} /> },
     { id: 'about', path: '/about', label: 'About', icon: <User size={18} /> },
-    { id: 'projects', path: '/projects', label: 'Projects', icon: <Briefcase size={18} /> },
-    { id: 'skills', path: '/skills', label: 'Skills', icon: <Code size={18} /> },
-    { id: 'contact', path: '/contact', label: 'Contact', icon: <MailIcon size={18} /> },
+    { id: 'projects', path: '/#projects', label: 'Projects', icon: <Briefcase size={18} /> },
+    { id: 'skills', path: '/#skills', label: 'Skills', icon: <Code size={18} /> },
+    { id: 'contact', path: '/#contact', label: 'Contact', icon: <MailIcon size={18} /> },
   ], []);
 
   // Memoized social links
   const socialLinks = useMemo(() => [
     { 
       icon: <Github size={18} />, 
-      href: 'https://github.com/yourusername', 
+      href: 'https://github.com/skillibeng-ctrl',
       label: 'GitHub',
       color: 'hover:text-gray-900 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-gray-800'
     },
     { 
       icon: <Linkedin size={18} />, 
-      href: 'https://linkedin.com/in/yourusername', 
+      href: 'https://www.linkedin.com/in/skilli-beng-27623b42b/',
       label: 'LinkedIn',
       color: 'hover:text-blue-600 dark:hover:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/20'
     },
     { 
-      icon: <Twitter size={18} />, 
-      href: 'https://twitter.com/yourusername', 
-      label: 'Twitter',
-      color: 'hover:text-sky-500 dark:hover:text-sky-400 hover:bg-sky-50 dark:hover:bg-sky-900/20'
-    },
-    { 
       icon: <Mail size={18} />, 
-      href: 'mailto:hello@example.com', 
+      href: 'mailto:avunit145@gmail.com',
       label: 'Email',
       color: 'hover:text-red-500 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20'
     },
   ], []);
 
   const scrollToSection = useCallback((id) => {
-    const element = document.getElementById(id);
-    if (element) {
-      const headerOffset = 80;
-      const elementPosition = element.getBoundingClientRect().top;
-      const offsetPosition = elementPosition + window.pageYOffset - headerOffset;
-
-      window.scrollTo({
-        top: offsetPosition,
-        behavior: 'smooth'
-      });
-      
-      window.history.pushState(null, null, `#${id}`);
-      setIsOpen(false);
-    }
-  }, []);
+    navigate(id === 'about' ? '/about' : `/#${id}`);
+    setIsOpen(false);
+  }, [navigate]);
 
   const handleResumeClick = useCallback(() => {
     // Track analytics
@@ -236,10 +232,8 @@ const NavBar = () => {
 
   // Determine if link is active
   const isLinkActive = useCallback((path) => {
-    if (path === '/') {
-      return location.pathname === path || location.hash === '#home';
-    }
-    return location.pathname === path || location.hash === path.substring(1);
+    if (path === '/about') return location.pathname === path;
+    return location.pathname === '/' && location.hash === path.slice(1);
   }, [location]);
 
   return (
@@ -285,6 +279,7 @@ const NavBar = () => {
                   <Link
                     key={item.path}
                     to={item.path}
+                    onClick={() => setIsOpen(false)}
                     className={`relative flex items-center space-x-2 px-4 py-2 rounded-xl transition-all duration-300 ${
                       isLinkActive(item.path)
                         ? 'text-blue-600 dark:text-blue-400 bg-white dark:bg-gray-900 shadow-sm'
@@ -424,9 +419,9 @@ const NavBar = () => {
             {/* Profile Summary */}
             <div className="text-center pb-6 border-b border-gray-200 dark:border-gray-800">
               <div className="w-20 h-20 mx-auto mb-3 rounded-full bg-gradient-to-r from-blue-500 to-purple-500 flex items-center justify-center text-white text-2xl font-bold">
-                JD
+                OA
               </div>
-              <h3 className="text-lg font-bold text-gray-900 dark:text-white">John Doe</h3>
+              <h3 className="text-lg font-bold text-gray-900 dark:text-white">Olayinka Abdulwaheed</h3>
               <p className="text-sm text-gray-500 dark:text-gray-400">Full Stack Developer</p>
             </div>
 
@@ -507,7 +502,7 @@ const NavBar = () => {
             </div>
             {/* Footer */}
             <div className="pt-6 text-center text-xs text-gray-500 dark:text-gray-400">
-              <p>© 2024 John Doe. All rights reserved.</p>
+              <p>© {new Date().getFullYear()} Olayinka Abdulwaheed. All rights reserved.</p>
             </div>
           </div>
         </div>
