@@ -6,6 +6,7 @@ import {
   Linkedin
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Link } from "react-router-dom";
 
 const socialLinks = [
   { name: "LinkedIn", href: "https://www.linkedin.com/in/skilli-beng-27623b42b?utm_source=share_via&utm_content=profile&utm_medium=member_android", icon: Linkedin },
@@ -13,11 +14,11 @@ const socialLinks = [
 ];
 
 const quickLinks = [
-  { name: "Home", href: "#home" },
-  { name: "About", href: "#about" },
-  { name: "Projects", href: "#projects" },
-  { name: "Services", href: "#services" },
-  { name: "Contact", href: "#contact" },
+  { name: "Home", href: "/#home" },
+  { name: "About", href: "/about" },
+  { name: "Projects", href: "/#projects" },
+  { name: "Skills", href: "/#skills" },
+  { name: "Contact", href: "/#contact" },
 ];
 
 const services = [
@@ -92,12 +93,12 @@ export default function Footer() {
           <ul className="space-y-3 text-gray-400 text-sm">
             {quickLinks.map((link) => (
               <li key={link.name}>
-                <a 
-                  href={link.href} 
+                <Link
+                  to={link.href}
                   className="hover:text-purple-400 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-purple-500 rounded-sm"
                 >
                   {link.name}
-                </a>
+                </Link>
               </li>
             ))}
           </ul>
@@ -109,8 +110,8 @@ export default function Footer() {
           <ul className="space-y-3 text-gray-400 text-sm">
             {services.map((service) => (
               <li key={service}>
-                <a 
-                  href="#" 
+                <a
+                  href={`mailto:avunit145@gmail.com?subject=${encodeURIComponent(`Website enquiry: ${service}`)}`}
                   className="hover:text-cyan-400 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500 rounded-sm"
                 >
                   {service}
@@ -136,7 +137,7 @@ export default function Footer() {
           </ul>
           
           <Button asChild className="w-full md:w-auto rounded-xl bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 text-white shadow-lg shadow-purple-900/30">
-            <a href="#contact">
+            <a href="mailto:avunit145@gmail.com?subject=Free%20website%20audit">
               Book Free Audit <span aria-hidden="true" className="ml-2">→</span>
             </a>
           </Button>
