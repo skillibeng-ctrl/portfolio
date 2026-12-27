@@ -15,7 +15,9 @@ import {
   Database,
   Cloud,
   Rocket,
-  Zap
+  Zap,
+  Receipt,
+  Stethoscope
 } from 'lucide-react';
 
 // ============================================================================
@@ -81,10 +83,52 @@ const PROJECTS = [
     technologies: ["Next.js", "Stripe", "PostgreSQL", "Tailwind", "Redis"],
     links: {
       demo: "https://shopease.demo",
-      github: "https://github.com/yourusername/shopease",
+      github: "https://github.com/skillibeng-ctrl/Lizzy.git",
       caseStudy: "/case-studies/shopease"
     },
     image: "https://images.unsplash.com/photo-1556742049-0cfed4f6a45d?auto=format&fit=crop&w=600&q=80"
+  },
+  {
+    id: 4,
+    title: "UtilityPay",
+    description: "Digital utility bill payment and vending platform for electricity, water, and airtime",
+    category: "Utility Payments",
+    icon: Receipt,
+    problem: "Users struggle with multiple apps and queues to pay bills and buy airtime",
+    solution: "Unified wallet-based platform for instant bill payments, token vending, and transaction history",
+    results: [
+      { label: "Transactions", value: 120, suffix: "k", icon: TrendingUp },
+      { label: "Success Rate", value: 99, suffix: "%", icon: Zap },
+      { label: "Billers", value: 40, suffix: "+", icon: Receipt }
+    ],
+    technologies: ["React", "Node.js", "Paystack API", "PostgreSQL", "Redis"],
+    links: {
+      demo: "https://utility-navy.vercel.app/",
+      github: "https://github.com/skillibeng-ctrl/utility.git ",
+      caseStudy: "/case-studies/utilitypay"
+    },
+    image: "https://images.unsplash.com/photo-1554224155-6726b3ff858f?auto=format&fit=crop&w=600&q=80"
+  },
+  {
+    id: 5,
+    title: "ClinicCare",
+    description: "Clinic management system for patient records, appointments, and billing",
+    category: "Healthcare",
+    icon: Stethoscope,
+    problem: "Small clinics rely on paper files, causing lost records and slow patient processing",
+    solution: "Secure digital records, appointment scheduling, and automated billing with role-based access",
+    results: [
+      { label: "Patients", value: 15, suffix: "k", icon: Users },
+      { label: "Time Saved", value: 45, prefix: "-", suffix: "min", icon: TrendingUp },
+      { label: "Records", value: 100, suffix: "%", icon: Database }
+    ],
+    technologies: ["Next.js", "Node.js", "MongoDB", "Tailwind", "JWT Auth"],
+    links: {
+      demo: "https://cliniccare.demo",
+      github: "https://github.com/skillibeng-ctrl/cliniccare.git",
+      caseStudy: "/case-studies/cliniccare"
+    },
+    image: "https://images.unsplash.com/photo-1576091160399-112ba8d25d1d?auto=format&fit=crop&w=600&q=80"
   }
 ];
 
@@ -431,7 +475,6 @@ const ProjectSlider = ({ projects = PROJECTS, autoPlay = true, autoPlayDelay = 5
               </motion.div>
             </AnimatePresence>
           </div>
-
           {/* Dots Indicator */}
           {projects.length > 1 && (
             <div className="flex justify-center gap-2 mt-6">
