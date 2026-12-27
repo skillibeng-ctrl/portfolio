@@ -1,433 +1,214 @@
 // src/components/PortfolioLoader.jsx
-import React, { useState, useEffect, useCallback, useRef } from 'react';
-import { useNavigate } from 'react-router-dom';
-import PropTypes from 'prop-types';
+import { useEffect, useRef, useState } from 'react';
 
-const PortfolioLoader = ({ 
-  redirectTo = '/',
+const STAGES = ['Discovery', 'Design', 'Build', 'Launch'];
+const EXIT_MS = 800;
+
+// Survives route changes, resets on a full page refresh.
+let hasPlayed = false;
+
+export default function PortfolioLoader({
   onComplete,
-  messages = [
-    'Initializing',
-    'Loading assets',
-    'Preparing experience', 
-    'Almost ready'
-  ],
-  minDisplayTime = 2000,
-  maxDisplayTime = 8000
-}) => {
+  minDisplayTime = 1800,
+  maxDisplayTime = 6000,
+}) {
   const [progress, setProgress] = useState(0);
-  const [currentMessage, setCurrentMessage] = useState(0);
-  const [isComplete, setIsComplete] = useState(false);
-  const [isVisible, setIsVisible] = useState(true);
-  const [loadingStage, setLoadingStage] = useState('resources');
-  const navigate = useNavigate();
-  const startTimeRef = useRef(Date.now());
-  const resourcesLoadedRef = useRef(false);
-  const minimumTimeReachedRef = useRef(false);
+  const [leaving, setLeaving] = useState(false);
+  const [gone, setGone] = useState(hasPlayed);
+  const skipRef = useRef(false);
+  const doneRef = useRef(onComplete);
+  doneRef.current = onComplete;
 
-  // Track actual resource loading
+  // Progress: creeps to 92% while loading, finishes once page and fonts are ready.
   useEffect(() => {
-    const trackResourceLoading = () => {
-      // Get all resources on the page
-      const resources = performance.getEntriesByType('resource');
-      const navigationEntries = performance.getEntriesByType('navigation');
-      
-      if (resources.length === 0) {
-        // No resources yet, set initial progress
-        setProgress(5);
+    if (gone || leaving) return;
+    let ready = false;
+    let frame;
+    let value = 0;
+    const start = performance.now();
+    let last = start;
+
+    const markPageLoaded = () => {
+      (document.fonts?.ready ?? Promise.resolve()).then(() => {
+        ready = true;
+      });
+    };
+    if (document.readyState === 'complete') markPageLoaded();
+    else window.addEventListener('load', markPageLoaded, { once: true });
+
+    const tick = (now) => {
+      const elapsed = now - start;
+      const dt = Math.max(0, now - last);
+      last = now;
+
+      const finishing =
+        skipRef.current ||
+        elapsed >= maxDisplayTime ||
+        (ready && elapsed >= minDisplayTime);
+      const target = finishing ? 100 : 92 * (1 - Math.exp(-elapsed / 900));
+      value += (target - value) * (1 - Math.exp(-dt / (finishing ? 110 : 250)));
+
+      if (finishing && value > 99.4) {
+        setProgress(100);
+        setLeaving(true);
         return;
       }
-
-      const totalResources = resources.length;
-      const loadedResources = resources.filter(entry => {
-        // Check if resource has finished loading
-        return entry.responseEnd > 0 || entry.transferSize > 0;
-      }).length;
-
-      // Calculate progress based on loaded resources
-      const resourceProgress = (loadedResources / totalResources) * 70; // Resources account for 70% of total progress
-      
-      setProgress(prev => {
-        const newProgress = Math.max(prev, Math.round(resourceProgress));
-        return Math.min(newProgress, 100);
-      });
-
-      // Update loading stage based on progress
-      if (resourceProgress > 60) {
-        setLoadingStage('finalizing');
-        setCurrentMessage(3);
-      } else if (resourceProgress > 40) {
-        setLoadingStage('preparing');
-        setCurrentMessage(2);
-      } else if (resourceProgress > 20) {
-        setLoadingStage('assets');
-        setCurrentMessage(1);
-      }
-
-      // Check if all resources are loaded
-      if (loadedResources === totalResources && totalResources > 0) {
-        resourcesLoadedRef.current = true;
-        checkCompletion();
-      }
+      setProgress(value);
+      frame = requestAnimationFrame(tick);
     };
-
-    // Use MutationObserver to detect DOM changes (new resources being added)
-    const observer = new MutationObserver(() => {
-      trackResourceLoading();
-    });
-
-    observer.observe(document.documentElement, {
-      childList: true,
-      subtree: true,
-      attributes: true,
-      attributeFilter: ['src', 'href']
-    });
-
-    // Initial check
-    trackResourceLoading();
-    
-    // Periodic check for dynamically loaded resources
-    const interval = setInterval(trackResourceLoading, 200);
+    frame = requestAnimationFrame(tick);
 
     return () => {
-      observer.disconnect();
-      clearInterval(interval);
+      cancelAnimationFrame(frame);
+      window.removeEventListener('load', markPageLoaded);
     };
-  }, []);
+  }, [gone, leaving, minDisplayTime, maxDisplayTime]);
 
-  // Handle minimum display time
+  // Remove after the exit animation.
   useEffect(() => {
+    if (!leaving) return;
     const timer = setTimeout(() => {
-      minimumTimeReachedRef.current = true;
-      checkCompletion();
-    }, minDisplayTime);
-
+      hasPlayed = true;
+      setGone(true);
+      doneRef.current?.();
+    }, EXIT_MS + 250);
     return () => clearTimeout(timer);
-  }, [minDisplayTime]);
+  }, [leaving]);
 
-  // Handle maximum display time (failsafe)
+  // Lock scroll and allow Esc to skip.
   useEffect(() => {
-    const timer = setTimeout(() => {
-      if (!isComplete) {
-        // Force complete if taking too long
-        setProgress(100);
-        resourcesLoadedRef.current = true;
-        minimumTimeReachedRef.current = true;
-        checkCompletion();
-      }
-    }, maxDisplayTime);
-
-    return () => clearTimeout(timer);
-  }, [maxDisplayTime, isComplete]);
-
-  // Check if we should complete the loading
-  const checkCompletion = useCallback(() => {
-    if (resourcesLoadedRef.current && minimumTimeReachedRef.current && !isComplete) {
-      finishLoading();
-    }
-  }, [isComplete]);
-
-  // Smooth progress animation for the remaining progress
-  useEffect(() => {
-    if (resourcesLoadedRef.current && !isComplete) {
-      // Animate from current progress to 100%
-      const animateToCompletion = () => {
-        setProgress(prev => {
-          const next = prev + 2;
-          if (next >= 100) {
-            return 100;
-          }
-          requestAnimationFrame(animateToCompletion);
-          return next;
-        });
-      };
-      
-      requestAnimationFrame(animateToCompletion);
-    }
-  }, [resourcesLoadedRef.current, isComplete]);
-
-  // Handle loading completion
-  const finishLoading = useCallback(() => {
-    setIsComplete(true);
-    setProgress(100);
-    
-    if (typeof onComplete === 'function') {
-      onComplete();
-    }
-    
-    // Start exit animation
-    setTimeout(() => {
-      setIsVisible(false);
-      
-      // Navigate after exit animation
-      setTimeout(() => {
-        navigate(redirectTo);
-      }, 600);
-    }, 500);
-  }, [onComplete, navigate, redirectTo]);
-
-  // Handle escape key to skip
-  useEffect(() => {
-    const handleKeyDown = (e) => {
-      if (e.key === 'Escape' && !isComplete) {
-        resourcesLoadedRef.current = true;
-        minimumTimeReachedRef.current = true;
-        finishLoading();
-      }
+    if (gone) return;
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const onKey = (e) => {
+      if (e.key === 'Escape') skipRef.current = true;
     };
-    
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isComplete, finishLoading]);
+    window.addEventListener('keydown', onKey);
+    return () => {
+      document.body.style.overflow = previous;
+      window.removeEventListener('keydown', onKey);
+    };
+  }, [gone]);
 
-  if (!isVisible) return null;
+  if (gone) return null;
+
+  const percent = Math.round(progress);
+  const stage = Math.min(STAGES.length - 1, Math.floor(progress / 25));
 
   return (
-    <div 
-      className={`fixed inset-0 bg-gradient-to-br from-gray-950 via-black to-gray-950 flex items-center justify-center z-50 transition-opacity duration-600 ${
-        isComplete ? 'opacity-0' : 'opacity-100'
-      }`}
-      role="progressbar"
-      aria-valuenow={Math.round(progress)}
-      aria-valuemin="0"
-      aria-valuemax="100"
-      aria-label={`Loading portfolio: ${Math.round(progress)}% complete`}
-    >
-      {/* Background particles effect */}
-      <div className="absolute inset-0 overflow-hidden">
-        {[...Array(20)].map((_, i) => (
-          <div
-            key={i}
-            className="absolute w-1 h-1 bg-[#00ff41]/20 rounded-full animate-float"
-            style={{
-              left: `${Math.random() * 100}%`,
-              top: `${Math.random() * 100}%`,
-              animationDelay: `${Math.random() * 3}s`,
-              animationDuration: `${3 + Math.random() * 4}s`
-            }}
-          />
-        ))}
-      </div>
-
-      <div className="relative flex flex-col items-center gap-8 w-full px-6 max-w-2xl">
-        {/* Tech circle decoration */}
-        <div className="relative w-24 h-24 mb-4">
-          {/* Outer rotating ring */}
-          <div className="absolute inset-0 border-2 border-[#00ff41]/20 rounded-full animate-spin-slow" />
-          
-          {/* Inner rotating ring (opposite direction) */}
-          <div className="absolute inset-2 border border-[#00ff41]/30 rounded-full animate-spin-slow-reverse" />
-          
-          {/* Center dot */}
-          <div className="absolute inset-0 flex items-center justify-center">
-            <div className="w-3 h-3 bg-[#00ff41] rounded-full animate-pulse"
-                 style={{ boxShadow: '0 0 20px #00ff41, 0 0 40px #00ff4144' }} />
-          </div>
-          
-          {/* Progress arc */}
-          <svg className="absolute inset-0 w-full h-full -rotate-90">
-            <circle
-              cx="48"
-              cy="48"
-              r="45"
-              fill="none"
-              stroke="#00ff41"
-              strokeWidth="2"
-              strokeDasharray={`${(progress / 100) * 283} 283`}
-              strokeLinecap="round"
-              className="transition-all duration-300"
-              style={{ filter: 'drop-shadow(0 0 8px #00ff41)' }}
-            />
-          </svg>
+    <div className={`pl ${leaving ? 'pl-leave' : ''}`}>
+      <div className="pl-box">
+        <div className="pl-logo" aria-hidden="true">
+          <span className="pl-l">&lt;</span>
+          <span className="pl-name">
+            D<b>rev</b>
+          </span>
+          <span className="pl-r">/&gt;</span>
         </div>
 
-        {/* Loading Bar Container */}
-        <div className="relative w-full">
-          {/* Stage indicators */}
-          <div className="flex justify-between mb-4 px-1">
-            {['Init', 'Assets', 'Ready', 'Done'].map((stage, index) => (
-              <div key={stage} className="flex flex-col items-center gap-1">
-                <div 
-                  className={`w-2 h-2 rounded-full transition-all duration-500 ${
-                    (index === 0 && progress >= 0) ||
-                    (index === 1 && progress >= 25) ||
-                    (index === 2 && progress >= 50) ||
-                    (index === 3 && progress >= 75)
-                      ? 'bg-[#00ff41] shadow-lg shadow-[#00ff41]/50'
-                      : 'bg-gray-800'
-                  }`} 
-                />
-                <span className={`text-[10px] transition-colors duration-500 ${
-                  (index === 0 && progress >= 0) ||
-                  (index === 1 && progress >= 25) ||
-                  (index === 2 && progress >= 50) ||
-                  (index === 3 && progress >= 75)
-                    ? 'text-[#00ff41]'
-                    : 'text-gray-600'
-                }`}>
-                  {stage}
-                </span>
-              </div>
-            ))}
-          </div>
-
-          {/* Main progress bar */}
-          <div className="relative w-full">
-            <div className="w-full h-[3px] bg-gray-900 rounded-full overflow-hidden backdrop-blur-sm">
-              <div className="absolute inset-0 bg-gradient-to-r from-gray-900/50 to-gray-800/50" />
-              
-              <div 
-                className="h-full rounded-full relative transition-all duration-300 ease-out"
-                style={{ 
-                  width: `${progress}%`,
-                  background: 'linear-gradient(90deg, #00ff41 0%, #00cc33 100%)',
-                  boxShadow: '0 0 20px #00ff41, 0 0 40px #00ff4144, inset 0 1px 0 rgba(255,255,255,0.1)'
-                }}
-              >
-                {/* Shine effect */}
-                <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/20 to-transparent animate-shimmer" />
-                
-                {/* Leading edge */}
-                <div className="absolute right-0 top-1/2 -translate-y-1/2 w-1 h-3 bg-[#00ff41] blur-[2px]" />
-              </div>
-            </div>
-            
-            {/* Tick marks */}
-            <div className="absolute inset-0 flex justify-between px-0.5">
-              {[...Array(9)].map((_, i) => (
-                <div key={i} className="w-px h-2 bg-gray-800/50 mt-0.5" />
-              ))}
-            </div>
-          </div>
+        <div
+          className="pl-track"
+          role="progressbar"
+          aria-label="Loading portfolio"
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={percent}
+        >
+          <div className="pl-fill" style={{ transform: `scaleX(${progress / 100})` }} />
         </div>
-        
-        {/* Content Section */}
-        <div className="text-center space-y-3">
-          <h2 
-            className="text-xl md:text-2xl font-light tracking-wider text-gray-300"
-            aria-live="polite"
-          >
-            <span className="inline-block min-w-[200px]">
-              {messages[currentMessage]}
-            </span>
-            <span className="inline-block w-1.5 h-1.5 rounded-full bg-[#00ff41] ml-3 animate-pulse align-middle" />
-          </h2>
-          
-          {/* Progress percentage with resource count */}
-          <div className="font-mono text-sm tracking-wider space-x-1">
-            <span 
-              className="text-[#00ff41] inline-block min-w-[3ch] text-right"
-              style={{ textShadow: '0 0 15px #00ff41' }}
-            >
-              {Math.round(progress)}
-            </span>
-            <span className="text-gray-500">%</span>
-            
-            {loadingStage === 'resources' && (
-              <span className="text-gray-600 text-xs ml-2">
-                ({performance.getEntriesByType('resource').length} resources)
-              </span>
-            )}
-          </div>
-          
-          {/* Skip hint */}
-          {progress < 90 && (
-            <p className="text-xs text-gray-700 mt-4 opacity-0 animate-fadeIn animation-delay-2000">
-              Press <kbd className="px-2 py-0.5 text-xs bg-gray-900 border border-gray-800 rounded text-gray-500">Esc</kbd> to skip
-            </p>
-          )}
+
+        <ol className="pl-stages" aria-hidden="true">
+          {STAGES.map((name, i) => (
+            <li key={name} className={i <= stage ? 'on' : ''}>
+              {name}
+            </li>
+          ))}
+        </ol>
+
+        <div className="pl-status">
+          <span>{percent === 100 ? 'Ready to ship' : 'Loading portfolio'}</span>
+          <span className="pl-num">{percent}%</span>
         </div>
       </div>
-      
-      <style jsx>{`
-        @keyframes shimmer {
-          0% { transform: translateX(-200%); }
-          100% { transform: translateX(200%); }
-        }
-        
-        @keyframes pulse {
-          0%, 100% { opacity: 0.4; transform: scale(0.8); }
-          50% { opacity: 1; transform: scale(1); }
-        }
-        
-        @keyframes fadeIn {
-          from { opacity: 0; transform: translateY(5px); }
-          to { opacity: 1; transform: translateY(0); }
-        }
-        
-        @keyframes float {
-          0%, 100% { transform: translateY(0) translateX(0); opacity: 0; }
-          50% { transform: translateY(-20px) translateX(10px); opacity: 0.3; }
-        }
-        
-        @keyframes spin-slow {
-          from { transform: rotate(0deg); }
-          to { transform: rotate(360deg); }
-        }
-        
-        @keyframes spin-slow-reverse {
-          from { transform: rotate(360deg); }
-          to { transform: rotate(0deg); }
-        }
-        
-        .animate-shimmer {
-          animation: shimmer 2s ease-in-out infinite;
-        }
-        
-        .animate-pulse {
-          animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
-        }
-        
-        .animate-fadeIn {
-          animation: fadeIn 0.6s ease-out forwards;
-        }
-        
-        .animate-float {
-          animation: float linear infinite;
-        }
-        
-        .animate-spin-slow {
-          animation: spin-slow 8s linear infinite;
-        }
-        
-        .animate-spin-slow-reverse {
-          animation: spin-slow-reverse 6s linear infinite;
-        }
-        
-        .animation-delay-2000 {
-          animation-delay: 2s;
-        }
-        
-        .transition-opacity {
-          transition: opacity 0.6s cubic-bezier(0.4, 0, 0.2, 1);
-        }
-        
-        .duration-600 {
-          transition-duration: 600ms;
-        }
-      `}</style>
+
+      <button type="button" className="pl-skip" onClick={() => (skipRef.current = true)}>
+        Skip intro
+      </button>
+
+      <style>{css}</style>
     </div>
   );
-};
+}
 
-PortfolioLoader.propTypes = {
-  redirectTo: PropTypes.string,
-  onComplete: PropTypes.func,
-  messages: PropTypes.arrayOf(PropTypes.string),
-  minDisplayTime: PropTypes.number,
-  maxDisplayTime: PropTypes.number
-};
+const css = `
+.pl {
+  position: fixed; inset: 0; z-index: 9999;
+  display: grid; place-items: center; padding: 24px;
+  color: #e7e9f5;
+  background:
+    radial-gradient(60% 50% at 80% 15%, rgba(139,92,246,.22), transparent 70%),
+    radial-gradient(55% 45% at 15% 85%, rgba(59,130,246,.18), transparent 70%),
+    #07060f;
+  transition: transform ${EXIT_MS}ms cubic-bezier(.76,0,.24,1);
+}
+.pl::after {
+  content: ''; position: absolute; left: 0; right: 0; top: 100%; height: 2px;
+  background: linear-gradient(90deg, #3b82f6, #8b5cf6, #ec4899);
+  box-shadow: 0 0 24px #8b5cf6;
+}
+.pl-leave { transform: translateY(-101%); }
+.pl-box { width: min(420px, 100%); transition: opacity .3s, transform .5s; }
+.pl-leave .pl-box { opacity: 0; transform: translateY(40px); }
 
-PortfolioLoader.defaultProps = {
-  redirectTo: '/',
-  minDisplayTime: 2000,
-  maxDisplayTime: 8000,
-  messages: [
-    'Initializing',
-    'Loading assets',
-    'Preparing experience',
-    'Almost ready'
-  ]
-};
+.pl-logo {
+  display: flex; justify-content: center; align-items: baseline;
+  font-size: clamp(3rem, 13vw, 4.5rem); font-weight: 800;
+  line-height: 1; margin-bottom: 48px;
+}
+.pl-l, .pl-r { color: #a78bfa; animation: pl-open-l .9s cubic-bezier(.2,.8,.2,1) both; }
+.pl-r { animation-name: pl-open-r; }
+.pl-name { animation: pl-reveal .8s .25s cubic-bezier(.2,.8,.2,1) both; }
+.pl-name b {
+  background: linear-gradient(90deg, #60a5fa, #a78bfa, #f472b6);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+}
 
-export default PortfolioLoader;
+.pl-track { height: 4px; border-radius: 4px; background: rgba(255,255,255,.08); overflow: hidden; }
+.pl-fill {
+  height: 100%; transform-origin: left;
+  background: linear-gradient(90deg, #3b82f6, #8b5cf6 45%, #ec4899 75%, #2dd4bf);
+}
+.pl-stages {
+  display: grid; grid-template-columns: repeat(4, 1fr);
+  list-style: none; margin: 12px 0 0; padding: 0;
+  font-size: .75rem; color: #555a75;
+}
+.pl-stages li { transition: color .4s; }
+.pl-stages li:nth-child(2), .pl-stages li:nth-child(3) { text-align: center; }
+.pl-stages li:last-child { text-align: right; }
+.pl-stages li.on { color: #e7e9f5; }
+
+.pl-status {
+  display: flex; justify-content: space-between; margin-top: 32px;
+  font-size: .875rem; color: #9aa0bd;
+}
+.pl-num { color: #e7e9f5; font-variant-numeric: tabular-nums; font-weight: 600; }
+
+.pl-skip {
+  position: absolute; bottom: calc(24px + env(safe-area-inset-bottom, 0px));
+  background: none; border: 0; padding: 8px 12px; border-radius: 8px;
+  color: #7c829f; font-size: .8125rem; cursor: pointer;
+}
+.pl-skip:hover { color: #fff; }
+.pl-skip:focus-visible { outline: 2px solid #a78bfa; }
+
+@keyframes pl-open-l { from { opacity: 0; transform: translateX(1.1em); } }
+@keyframes pl-open-r { from { opacity: 0; transform: translateX(-1.1em); } }
+@keyframes pl-reveal { from { opacity: 0; clip-path: inset(0 50%); } to { opacity: 1; clip-path: inset(0 0); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .pl-l, .pl-r, .pl-name { animation: none; }
+  .pl, .pl-box { transition: opacity .3s; }
+  .pl-leave { transform: none; opacity: 0; }
+}
+`;
