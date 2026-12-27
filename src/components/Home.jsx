@@ -283,7 +283,6 @@ export default function Hero() {
         gradient="radial-gradient(circle, rgba(139,92,246,0.15), transparent)"
         delay={4}
       />
-
       {!isMobile && !prefersReducedMotion && (
         <motion.div
           className="fixed pointer-events-none w-96 h-96 rounded-full opacity-20 blur-3xl"
@@ -295,19 +294,16 @@ export default function Hero() {
           aria-hidden="true"
         />
       )}
-
       <div 
         className="absolute inset-0 bg-[linear-gradient(rgba(255,255,255,0.02)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.02)_1px,transparent_1px)] bg-[size:80px_80px]"
         aria-hidden="true"
       />
-
       <motion.div
         className="relative z-10 max-w-7xl mx-auto px-5 sm:px-8 lg:px-12 pt-20 md:pt-32 pb-16 md:pb-24 flex flex-col lg:flex-row items-center justify-between gap-12 lg:gap-16 xl:gap-24"
         variants={containerVariants}
         initial="hidden"
         animate={controls}
       >
-        {/* LEFT – Content */}
         <div className="max-w-2xl lg:max-w-xl xl:max-w-2xl text-center lg:text-left">
           
           {/* Availability badge */}
